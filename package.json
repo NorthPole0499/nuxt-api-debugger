@@ -19,15 +19,17 @@
     "playground"
   ],
   "scripts": {
-    "prepack": "nuxt-module-build build",
+    "build:client": "vite build --config client/vite.config.ts",
+    "dev:client": "vite build --config client/vite.config.ts --watch",
+    "prepack": "nuxt-module-build build && npm run build:client",
     "dev": "npm run dev:prepare && nuxt dev playground",
     "dev:build": "nuxt build playground",
-    "dev:prepare": "nuxt-module-build build --stub && nuxt-module-build prepare && nuxt prepare playground",
+    "dev:prepare": "nuxt-module-build build --stub && npm run build:client && nuxt-module-build prepare && nuxt prepare playground",
     "release": "npm run lint && npm run test && npm run prepack && changelogen --release && npm publish && git push --follow-tags",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest watch",
-    "test:types": "vue-tsc --noEmit && cd playground && vue-tsc --noEmit"
+    "test:types": "vue-tsc --noEmit && vue-tsc --noEmit -p client && cd playground && vue-tsc --noEmit"
   },
   "dependencies": {
     "@nuxt/devtools-kit": "^4.4.0",
@@ -39,12 +41,17 @@
     "@nuxt/module-builder": "^1.0.3",
     "@nuxt/schema": "^4.7.1",
     "@nuxt/test-utils": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "latest",
+    "@vitejs/plugin-vue": "^6.1.2",
     "changelogen": "^0.6.2",
     "eslint": "^10.12.0",
     "nuxt": "^4.7.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
+    "vite": "^8.4.6",
     "vitest": "^5.0.3",
+    "vue": "^3.5.48",
     "vue-tsc": "^3.3.12"
   }
 }

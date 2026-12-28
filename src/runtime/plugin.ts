@@ -1,40 +1,12 @@
-import type { $Fetch, FetchOptions } from 'ofetch'
+import type { $Fetch } from 'ofetch'
 import { defineNuxtPlugin } from '#app'
-import { createApiDebugHooks } from './hooks'
-
-const PATCHED_KEY = Symbol.for('nuxt-api-debugger-fetch-patched')
-
-type PatchedFetch = $Fetch & {
-  [PATCHED_KEY]?: boolean
-}
-
-function mergeHook<T>(base: T, extra?: T | T[]): T | T[] {
-  if (!extra) return base
-  return [base, extra].flat() as T | T[]
-}
+import { wrapApiDebuggerFetch } from './wrap-fetch'
 
 export default defineNuxtPlugin(() => {
   if (!import.meta.dev) return
 
-  const original = globalThis.$fetch as PatchedFetch | undefined
-  if (!original?.create || original[PATCHED_KEY]) return
+  const current = globalThis.$fetch as $Fetch | undefined
+  if (!current?.create) return
 
-  const source = import.meta.server ? 'server' : 'client'
-  const hooks = createApiDebugHooks(source)
-  const wrapped = original.create(hooks) as PatchedFetch
-
-  const originalCreate = original.create.bind(original)
-  original.create = ((defaultOptions: FetchOptions = {}, customGlobalOptions = {}) => {
-    return originalCreate({
-      ...defaultOptions,
-      onRequest: mergeHook(hooks.onRequest, defaultOptions.onRequest),
-      onResponse: mergeHook(hooks.onResponse, defaultOptions.onResponse),
-      onResponseError: mergeHook(hooks.onResponseError, defaultOptions.onResponseError),
-      onRequestError: mergeHook(hooks.onRequestError, defaultOptions.onRequestError),
-    }, customGlobalOptions)
-  }) as $Fetch['create']
-
-  wrapped[PATCHED_KEY] = true
-  original[PATCHED_KEY] = true
-  globalThis.$fetch = wrapped as typeof globalThis.$fetch
+  wrapApiDebuggerFetch(current)
 })
